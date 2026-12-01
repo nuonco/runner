@@ -6,15 +6,10 @@
 #
 
 #
-# schedule a hard-deadline shutdown FIRST, before any other commands run.
-#
-# this is a safety net: if any command in this script fails, hangs, or loops
-# indefinitely (e.g. yum install, ec2-metadata, fetch-token retry loop), the
-# vm will still be shut down and the ASG will replace it with a fresh one.
-#
-# we save the pid so we can cancel this shutdown at the end of the script
-# once we have confirmed the runner mng service is healthy. nohup + disown
-# ensure the timer survives cloud-init script cleanup.
+# schedule a hard-deadline shutdown FIRST. if anything below fails or hangs,
+# the vm shuts down and the ASG replaces it. the pid is saved so the shutdown
+# can be cancelled once the runner mng service is healthy. nohup + disown keep
+# the timer alive past cloud-init script cleanup.
 #
 nohup bash -c 'sleep 300; /sbin/shutdown -h now "nuon-runner-mng userdata 5m hard deadline expired"' </dev/null >/dev/null 2>&1 &
 SHUTDOWN_PID=$!
