@@ -9,16 +9,22 @@ http = urllib3.PoolManager()
 
 MAX_RETRIES = 5
 BASE_DELAY = 1.75
+INSTALL_ID_SENTINEL = "nuon-shared-tpl-sentinel-install-id"
+
+
+def resolve_install_keys(v, install_id):
+    if isinstance(v, dict):
+        return {
+            (k.replace(INSTALL_ID_SENTINEL, install_id) if isinstance(k, str) else k): resolve_install_keys(val, install_id)
+            for k, val in v.items()
+        }
+    if isinstance(v, list):
+        return [resolve_install_keys(x, install_id) for x in v]
+    return v
 
 
 def auth_header():
-    """Bearer token for the phone-home endpoint, or {} when not enrolled.
-
-    Fetched at invocation, not baked into the template: the template is downloaded
-    unauthenticated from S3 via the quick-link, so it may only carry the secret's
-    location. This also means rotation needs no re-apply. Absent env vars mean the
-    stack predates phone-home auth, so one script serves enrolled and unenrolled.
-    """
+    """Bearer token for phone-home, or {} when not enrolled."""
     arn = os.environ.get("NUON_PHONE_HOME_SECRET_ARN")
     if not arn:
         return {}
@@ -52,6 +58,10 @@ def lambda_handler(event, context):
     props = data.pop("ResourceProperties", None)
 
     props["request_type"] = event["RequestType"]
+
+    install_id = os.environ.get("NUON_INSTALL_ID")
+    if install_id:
+        props = resolve_install_keys(props, install_id)
 
     encoded_data = json.dumps(props).encode("utf-8")
     url = props["url"]
