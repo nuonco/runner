@@ -44,7 +44,7 @@ RUNNER_ID=$RUNNER_ID
 RUNNER_API_URL=$RUNNER_API_URL
 RUNNER_PLATFORM=$RUNNER_PLATFORM
 ARM_USE_MSI=true
-HOST_IP=$(curl -s https://checkip.amazonaws.com)
+HOST_IP=$(curl -s https://checkip.amazonaws.com | tr -cd '0-9.')
 $auth_line
 EOF
 
@@ -65,7 +65,7 @@ done
 mkdir -p /opt/nuon/runner/bin
 curl -fsSL https://nuon-artifacts.s3.us-west-2.amazonaws.com/runner/install.sh > /tmp/install-runner.sh
 chmod +x /tmp/install-runner.sh
-yes | /tmp/install-runner.sh $RUNNER_BINARY_VERSION /opt/nuon/runner/bin
+yes | /tmp/install-runner.sh "$RUNNER_BINARY_VERSION" /opt/nuon/runner/bin
 rm /tmp/install-runner.sh
 
 cat << EOF > /opt/nuon/runner/image
