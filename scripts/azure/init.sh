@@ -31,7 +31,9 @@ systemctl start docker
 
 groupadd -f docker
 mkdir -p /opt/nuon/runner
-useradd runner -G docker -c "" -d /opt/nuon/runner -m
+if ! getent passwd runner >/dev/null; then
+  useradd runner -G docker -c "" -d /opt/nuon/runner -m
+fi
 chown -R runner:runner /opt/nuon/runner
 
 auth_line=""
