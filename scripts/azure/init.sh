@@ -8,7 +8,7 @@ CONTAINER_IMAGE_URL="${CONTAINER_IMAGE_URL:?}"
 CONTAINER_IMAGE_TAG="${CONTAINER_IMAGE_TAG:?}"
 AWS_REGION="${AWS_REGION:?}"
 
-apt-get remove -y docker docker-engine docker.io containerd runc
+apt-get remove -y docker docker-engine docker.io containerd runc || true
 
 apt-get update
 apt-get install -y ca-certificates curl gnupg lsb-release jq
@@ -52,7 +52,7 @@ RUNNER_BINARY_VERSION="${CONTAINER_IMAGE_TAG:-latest}"
 echo "determining runner binary version"
 echo "> $RUNNER_API_URL/v1/runners/$RUNNER_ID/public-settings"
 for i in $(seq 1 30); do
-  runner_binary_version=$(curl -s "$RUNNER_API_URL/v1/runners/$RUNNER_ID/public-settings" | jq -r '.binary_version // empty')
+  runner_binary_version=$(curl -s "$RUNNER_API_URL/v1/runners/$RUNNER_ID/public-settings" | jq -r '.binary_version // empty' || true)
   if [ -n "$runner_binary_version" ] && [ "$runner_binary_version" != "null" ]; then
     RUNNER_BINARY_VERSION="$runner_binary_version"
     echo "determined runner binary version: $RUNNER_BINARY_VERSION"
@@ -65,7 +65,7 @@ done
 mkdir -p /opt/nuon/runner/bin
 curl -fsSL https://nuon-artifacts.s3.us-west-2.amazonaws.com/runner/install.sh > /tmp/install-runner.sh
 chmod +x /tmp/install-runner.sh
-yes | /tmp/install-runner.sh "$RUNNER_BINARY_VERSION" /opt/nuon/runner/bin
+/tmp/install-runner.sh --no-input "$RUNNER_BINARY_VERSION" /opt/nuon/runner/bin
 rm /tmp/install-runner.sh
 
 cat << EOF > /opt/nuon/runner/image
